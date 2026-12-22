@@ -60,14 +60,24 @@ This project follows the **Medallion Architecture**, structuring data into three
 
 The data loading process follows best practices to ensure efficiency and accuracy across different table types:
 
-**Incremental load** for fact tables:
+**Incremental load (Delta MERGE upsert)** for Silver fact tables:
 
-- New records are appended based on the latest ingestion timestamp or unique keys.
-- Ensures efficient processing without duplicating historical data.
+- On the first run, the table is created with a full write, partitioned by a date column.
+- On later runs, incoming data is merged into the existing table with a Delta Lake `MERGE`, using the reusable `merge_delta_data` function in `utils/custom_functions`:
+  - Records whose MD5 surrogate key already exists in the target are **updated**.
+  - Records with a new surrogate key are **inserted**.
+- Because the match is on a deterministic hash of the business columns, re-running the pipeline is idempotent: it does not create duplicate rows.
+- Dynamic partition pruning is enabled to limit the amount of data scanned during the merge.
 
-**Truncate-load** for dimension and lookup tables:
-- Old data is completely replaced with a fresh dataset.
-- Guarantees up-to-date reference data, preventing inconsistencies caused by slowly changing dimensions (although SCD type II is very likely to be implemented in the next version of the project).
+| Table | Merge key | Partition column |
+|---|---|---|
+| `mta_silver.fct_major_incident` | `inc_sk` | `dte_sk` |
+| `mta_silver.fct_wifi_location` | `wfi_sk` | `wfi_ingestion_date` |
+
+**Truncate-load (full overwrite)** for all other tables:
+- Silver dimension and lookup tables are completely replaced with a fresh dataset on each run.
+- This guarantees up-to-date reference data. History is not kept: slowly changing dimensions are treated as SCD Type 1 (SCD Type 2 is a planned improvement).
+- Bronze tables are also overwritten on each run from the current source files, and Gold report tables are rebuilt in full from Silver.
 
 ## Orchestration
 
@@ -81,7 +91,7 @@ Data workflows are orchestrated using **Azure Data Factory** (ADF) to automate a
 
 ADF ensures **efficient, scalable, and automated** data processing across the entire pipeline.
 
-## Project Stucture
+## Project Structure
 - 📂 bronze/ → Raw data ingestion from sources like CSV, JSON, XML
 - 📂 silver/ → Data cleaning, deduplication, transformations, dimensional modelling
 - 📂 gold/ → Aggregated, analytics-ready tables

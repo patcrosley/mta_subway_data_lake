@@ -13,7 +13,7 @@ The data used in the project comes from a public source and contains actual info
 
 #### MTA Wi-Fi Locations
 
-This is a dataset containing the entrances and exits at New York City Subway and Staten Island Railway stations. Information is provided on the entrance or exit, including their coordinates, the borough they are in, whether it allows entries and exits, and the type of entrance (more information below). The dataset also includes the name of the station complex, the complex ID number, the name of the specific station in the complex the entrance is for (constituent station), the station ID number, the GTFS Stop ID, the daytime routes that stop at the station complex, and the line and division the constituent station is on.
+The MTA contracted with Transit Wireless to provide WIFI access and cell service to all underground subway stations. These services began being provided in 2011 and were available at all of those stations in January 2017. This dataset is a snapshot of the stations where Wi-Fi was available in part of 2015 and 2016.
 - https://catalog.data.gov/dataset/mta-wi-fi-locations
 
 #### MTA Subway Stations
