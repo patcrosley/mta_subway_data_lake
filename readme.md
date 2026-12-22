@@ -58,6 +58,18 @@ flowchart LR
     ADF{{"Azure Data Factory<br/>pl_master → bronze → silver → gold"}} -.orchestrates.-> BRZ
     ADF -.-> SLV
     ADF -.-> GLD
+
+    %% Layer colours: muted metal tones with dark text for readability
+    style BRZ fill:#E3B98F,stroke:#8C5A2B,stroke-width:2px,color:#3B2410
+    style SLV fill:#D9DDE2,stroke:#6E7781,stroke-width:2px,color:#24292F
+    style GLD fill:#F2D675,stroke:#9A7B0A,stroke-width:2px,color:#3D3100
+
+    classDef bronzeNode fill:#F5E1CC,stroke:#8C5A2B,color:#3B2410
+    classDef silverNode fill:#F2F4F6,stroke:#6E7781,color:#24292F
+    classDef goldNode fill:#FBF0C4,stroke:#9A7B0A,color:#3D3100
+    class B bronzeNode
+    class F,D,L silverNode
+    class G goldNode
 ```
 
 This project follows the **Medallion Architecture**, structuring data into three layers: **Bronze** (raw ingestion with minimalistic transformations), **Silver** (cleansed data with dimensional modelling), and **Gold** (analytics-ready aggregated data for reporting and other consumption). Each layer progressively refines the data for better usability and performance.
