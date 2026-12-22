@@ -282,6 +282,32 @@ The data loading process follows best practices to ensure efficiency and accurac
 - This guarantees up-to-date reference data. History is not kept: slowly changing dimensions are treated as SCD Type 1 (SCD Type 2 is a planned improvement).
 - Bronze tables are also overwritten on each run from the current source files, and Gold report tables are rebuilt in full from Silver.
 
+## Data Lineage
+
+Each row below follows one Silver table from its source file to the Gold reports that use it. **Built from** lists the other Silver tables joined in while the table is built, which sets the order the notebooks must run in.
+
+| Source file (ADLS `raw`) | Bronze table | Bronze load | Silver table | Silver load | Built from | Gold report(s) |
+|---|---|---|---|---|---|---|
+| `mta_major_incidents.xml` | `major_incident` | overwrite | `fct_major_incident` | **merge** on `inc_sk` | `dim_line`, `dim_inc_category` | `rpt_year_incidents_by_line`, `rpt_qtr_incidents_by_category`, `rpt_incidents_by_month_of_year` |
+| `mta_major_incidents.xml` | `major_incident` | overwrite | `dim_inc_category` | overwrite | – | `rpt_qtr_incidents_by_category` |
+| `mta_wi-fi_locations.csv` | `wifi_location` | overwrite | `fct_wifi_location` | **merge** on `wfi_sk` | `dim_borough`, `lkp_station`, `dim_station` | `rpt_wifi_connectivity_by_line` |
+| `mta_wi-fi_locations.csv` | `wifi_location` | overwrite | `lkp_wifi_line` | overwrite | `dim_line` | `rpt_wifi_connectivity_by_line` |
+| `mta_subway_stations.csv` | `station` | overwrite | `dim_station` | overwrite | `dim_borough`, `lkp_station` | – (used by `fct_wifi_location`) |
+| `mta_entrances_and_exits.json` | `entrance_exit` | overwrite | `dim_entrance_exit` | overwrite | – | – |
+| `station_abbreviation.csv` | `lkp_station` | overwrite | `lkp_station` | overwrite | – | – (used by `dim_station`, `fct_wifi_location`) |
+| *defined in notebook* | – | – | `dim_line` | overwrite | – | `rpt_year_incidents_by_line`, `rpt_wifi_connectivity_by_line` |
+| *defined in notebook* | – | – | `dim_borough` | overwrite | – | – (used by `dim_station`, `fct_wifi_location`) |
+| *generated (2000–2099)* | – | – | `dim_date` | overwrite | – | `rpt_year_incidents_by_line`, `rpt_qtr_incidents_by_category`, `rpt_incidents_by_month_of_year` |
+
+All four Gold report tables are rebuilt in full (**overwrite**) on every run:
+
+| Gold report (`mta_gold`) | Reads from `mta_silver` | Load |
+|---|---|---|
+| `rpt_year_incidents_by_line` | `fct_major_incident`, `dim_line`, `dim_date` | overwrite |
+| `rpt_qtr_incidents_by_category` | `fct_major_incident`, `dim_inc_category`, `dim_date` | overwrite |
+| `rpt_incidents_by_month_of_year` | `fct_major_incident`, `dim_date` | overwrite |
+| `rpt_wifi_connectivity_by_line` | `fct_wifi_location`, `lkp_wifi_line`, `dim_line` | overwrite |
+
 ## Orchestration
 
 Data workflows are orchestrated using **Azure Data Factory** (ADF) to automate and manage data movement across the Medallion architecture. ADF handles:
