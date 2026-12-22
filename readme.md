@@ -210,6 +210,55 @@ erDiagram
 - **Data stored in Delta managed tables** within the mta_gold schema, ensuring full control and consistency.
 - **Consumption-ready data**, optimized for fast querying and reporting by business users.
 
+## Naming Conventions
+
+All objects follow a consistent naming system, so a column's source table and role can be read from its name.
+
+### Schemas and tables
+
+| Element | Convention | Example |
+|---|---|---|
+| Schema | `mta_<layer>` | `mta_bronze`, `mta_silver`, `mta_gold` |
+| Fact table | `fct_<subject>` | `mta_silver.fct_major_incident` |
+| Dimension table | `dim_<entity>` | `mta_silver.dim_station` |
+| Lookup / bridge table | `lkp_<entity>` | `mta_silver.lkp_wifi_line` |
+| Report table | `rpt_<grain>_<measure>_by_<attribute>` | `mta_gold.rpt_qtr_incidents_by_category` |
+| Notebook | `<layer>_<table name>` | `silver/silver_dim_line.ipynb` |
+
+Bronze tables keep the plain source name (e.g. `mta_bronze.station`), because no modelling is applied in that layer.
+
+### Columns
+
+Every column starts with a three-letter **table prefix**. The prefix stays the same as the data moves from Bronze to Silver, so a column can be traced back to its source.
+
+| Prefix | Table | Prefix | Table |
+|---|---|---|---|
+| `inc_` | major incident | `lin_` | line |
+| `wfi_` | Wi-Fi location | `ict_` | incident category |
+| `stn_` | station | `dte_` | date |
+| `eex_` | entrance / exit | `brh_` | borough |
+| `lks_` | station lookup | | |
+
+Gold report tables get their own prefix from the initials of the report name:
+
+| Prefix | Report table |
+|---|---|
+| `yil_` | `rpt_year_incidents_by_line` |
+| `qic_` | `rpt_qtr_incidents_by_category` |
+| `imy_` | `rpt_incidents_by_month_of_year` |
+| `wcl_` | `rpt_wifi_connectivity_by_line` |
+
+Suffixes give a column's role:
+
+| Suffix | Meaning | Example |
+|---|---|---|
+| `_sk` | Surrogate key: an MD5 hash of the business columns (a date for `dim_date`) | `stn_sk` |
+| `_nk` | Natural key: the identifier from the source system | `stn_nk` (MTA station ID) |
+| `_ingestion_date` | Load timestamp added in Bronze | `inc_ingestion_date` |
+| `_source` | Data source the row came from (`data.gov`) | `inc_source` |
+
+A foreign key in a fact table keeps the dimension's prefix rather than the fact's. For example, `fct_major_incident.lin_sk` joins to `dim_line.lin_sk`, so join columns have the same name on both sides.
+
 ## Load Strategy
 
 The data loading process follows best practices to ensure efficiency and accuracy across different table types:
