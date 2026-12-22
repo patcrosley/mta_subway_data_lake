@@ -26,6 +26,40 @@ This project integrates Git version control for managing Databricks notebooks an
 
 ## Data Architecture
 
+```mermaid
+flowchart LR
+    subgraph SRC["ADLS Gen2 · raw container"]
+        R1[mta_subway_stations.csv]
+        R2[mta_wi-fi_locations.csv]
+        R3[station_abbreviation.csv]
+        R4[mta_entrances_and_exits.json]
+        R5[mta_major_incidents.xml]
+    end
+
+    subgraph BRZ["Bronze · mta_bronze<br/>external Delta tables"]
+        B[station · wifi_location · lkp_station<br/>entrance_exit · major_incident]
+    end
+
+    subgraph SLV["Silver · mta_silver<br/>managed Delta tables"]
+        F[fct_major_incident<br/>fct_wifi_location]
+        D[dim_line · dim_station · dim_date<br/>dim_borough · dim_inc_category · dim_entrance_exit]
+        L[lkp_station · lkp_wifi_line]
+    end
+
+    subgraph GLD["Gold · mta_gold<br/>managed Delta tables"]
+        G[rpt_year_incidents_by_line<br/>rpt_qtr_incidents_by_category<br/>rpt_incidents_by_month_of_year<br/>rpt_wifi_connectivity_by_line]
+    end
+
+    SRC -- "ingest, flatten,<br/>enforce schema" --> BRZ
+    BRZ -- "clean, MD5 keys,<br/>dimensional model" --> SLV
+    SLV -- "aggregate,<br/>window functions" --> GLD
+    GLD --> BI[(Reporting / BI)]
+
+    ADF{{"Azure Data Factory<br/>pl_master → bronze → silver → gold"}} -.orchestrates.-> BRZ
+    ADF -.-> SLV
+    ADF -.-> GLD
+```
+
 This project follows the **Medallion Architecture**, structuring data into three layers: **Bronze** (raw ingestion with minimalistic transformations), **Silver** (cleansed data with dimensional modelling), and **Gold** (analytics-ready aggregated data for reporting and other consumption). Each layer progressively refines the data for better usability and performance.
 
 ### Bronze Layer
@@ -92,9 +126,9 @@ Data workflows are orchestrated using **Azure Data Factory** (ADF) to automate a
 ADF ensures **efficient, scalable, and automated** data processing across the entire pipeline.
 
 ## Project Structure
-- 📂 bronze/ → Raw data ingestion from sources like CSV, JSON, XML
-- 📂 silver/ → Data cleaning, deduplication, transformations, dimensional modelling
-- 📂 gold/ → Aggregated, analytics-ready tables
-- 📂 orchestration/ → ADF json configuration for the pipeline orchestration
-- 📂 utils/ → Reusable PySpark functions and helper scripts
-- 📂 raw_data/ → a copy of raw data stored in ADLS Gen2
+- 📂 bronze/ - Raw data ingestion from sources like CSV, JSON, XML
+- 📂 silver/ - Data cleaning, deduplication, transformations, dimensional modelling
+- 📂 gold/ - Aggregated, analytics-ready tables
+- 📂 orchestration/ - ADF json configuration for the pipeline orchestration
+- 📂 utils/ - Reusable PySpark functions and helper scripts
+- 📂 raw_data/ - a copy of raw data stored in ADLS Gen2
