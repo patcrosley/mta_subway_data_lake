@@ -94,6 +94,114 @@ This project follows the **Medallion Architecture**, structuring data into three
 - Application of **multiple data transformations** to further refine and standardise the data.
 - Data stored in Delta **managed tables** within the mta_silver schema, providing full control over the dataset.
 
+#### Silver data model
+
+The Silver layer is modelled as two star schemas that share conformed dimensions. Solid lines are surrogate-key (`_sk`) relationships stored in the tables. Dotted lines are natural-key relationships, or lookups used only while a table is built. Dimension tables show their key and main columns only.
+
+```mermaid
+erDiagram
+    dim_line ||--o{ fct_major_incident : "lin_sk"
+    dim_inc_category ||--o{ fct_major_incident : "ict_sk"
+    dim_date ||--o{ fct_major_incident : "dte_sk"
+
+    dim_borough ||--o{ fct_wifi_location : "brh_sk"
+    dim_station |o--o{ fct_wifi_location : "stn_sk"
+    fct_wifi_location ||--o{ lkp_wifi_line : "wfi_sk"
+    dim_line ||--o{ lkp_wifi_line : "lin_sk"
+
+    dim_station |o..o{ dim_entrance_exit : "station id (natural key)"
+    lkp_station ||..o{ dim_station : "cleans stop names (build-time)"
+    dim_borough ||..o{ dim_station : "borough name (build-time)"
+
+    fct_major_incident {
+        string inc_sk PK "MD5(month, division, line, day type, category)"
+        string lin_sk FK
+        string ict_sk FK
+        date dte_sk FK "first day of incident month"
+        int inc_count "incidents delaying 50+ trains"
+        timestamp inc_ingestion_date
+        string inc_source
+    }
+
+    fct_wifi_location {
+        string wfi_sk PK "MD5(station, complex, lines)"
+        string brh_sk FK
+        string stn_sk FK "nullable: matched on coordinates"
+        boolean wfi_wifi_available
+        boolean wfi_att
+        boolean wfi_sprint
+        boolean wfi_tmobile
+        boolean wfi_verizon
+        int wfi_connectivity_score "0-5: count of the flags above"
+        timestamp wfi_ingestion_date
+        string wfi_source
+    }
+
+    lkp_wifi_line {
+        string wfi_sk FK "bridge: one row per station-line pair"
+        string lin_sk FK
+    }
+
+    dim_line {
+        string lin_sk PK
+        string lin_nk "route letter or number"
+        string lin_name
+        string lin_operator
+        string lin_type
+        string lin_division
+    }
+
+    dim_inc_category {
+        string ict_sk PK
+        int ict_nk
+        string ict_category
+    }
+
+    dim_date {
+        date dte_sk PK "2000-01-01 to 2099-12-31"
+        int dte_int "yyyyMMdd"
+        int dte_year
+        int dte_quarter
+        int dte_month
+        string dte_month_name
+        int dte_is_weekend
+    }
+
+    dim_borough {
+        string brh_sk PK
+        string brh_nk
+        string brh_name
+        string brh_county
+        string brh_zip_range
+    }
+
+    dim_station {
+        string stn_sk PK "MD5(gtfs stop id, station id)"
+        string stn_nk "MTA station id"
+        string stn_gtfs_stop_id
+        string stn_stop_name
+        string stn_borough
+        string stn_structure
+        double stn_gtfs_latitude
+        double stn_gtfs_longitude
+        boolean stn_ada
+    }
+
+    dim_entrance_exit {
+        string eex_sk PK "MD5(lat, long, entrance type)"
+        string eex_station_id
+        string eex_gtfs_stop_id
+        string eex_entrance_type
+        boolean eex_entry_allowed
+        boolean eex_exit_allowed
+    }
+
+    lkp_station {
+        string lks_abbr "abbreviated name in source data"
+        string lks_name "clean station name"
+    }
+```
+
 ### Gold Layer
 - **Creation of report tables**: Refined datasets are designed to provide the most valuable data for analysis.
 - **Application of several data transformations**, e.g.:
