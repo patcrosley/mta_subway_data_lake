@@ -333,3 +333,23 @@ ADF ensures **efficient, scalable, and automated** data processing across the en
 - 📂 [orchestration/](orchestration/readme.md) - ADF json configuration for the pipeline orchestration
 - 📂 [utils/](utils/) - Reusable PySpark functions and helper scripts
 - 📂 [raw_data/](raw_data/readme.md) - a copy of raw data stored in ADLS Gen2
+
+## Project Limitations
+
+Known gaps and what the next release would change:
+
+| Limitation | Next release |
+|---|---|
+| DBFS mounts and the Hive metastore | **Unity Catalog**, with external locations and built-in lineage |
+| Hard-coded paths and cluster ID; one environment | Pipeline parameters and separate dev/prod environments |
+| Bronze is reloaded in full on every run | Incremental ingestion with **Auto Loader** or Change Data Feed |
+| Static data snapshots (incidents cover 2015–2019 only) | Scheduled ingestion from the data.gov API |
+| Dimensions keep no history (SCD Type 1) | **SCD Type 2** with `MERGE` |
+| Small tables are over-partitioned; `fct_wifi_location` is partitioned by ingestion timestamp | Remove partitioning; use **liquid clustering** |
+| Inner joins silently drop unmatched rows; no data quality checks | **DLT expectations**, a quarantine table and row-count checks |
+| The `bronze_wifi_location` schema is never applied (`.option("schema")` is ignored) | Use `.schema(...)` |
+| Wi-Fi locations are matched to stations on exact coordinates | Match on station ID or by distance |
+| `dim_line` and `dim_borough` are hard-coded in notebooks | Versioned seed files |
+| No tests or CI/CD | `pytest` tests and **Databricks Asset Bundles** with GitHub Actions |
+| No retries, alerts or trigger in ADF; a shared all-purpose cluster | Retries, alerts, a schedule trigger and job clusters, or **Databricks Workflows** |
+| No dashboard on the Gold tables | Databricks SQL or Power BI dashboard |
