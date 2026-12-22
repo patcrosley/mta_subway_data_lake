@@ -84,6 +84,8 @@ This project follows the **Medallion Architecture**, structuring data into three
 - **Schema enforcement** to prevent unwanted changes.
 - **Storage in Delta format** (external tables, mta_bronze schema).
 
+📄 **Notebook-level details (inputs, outputs, partitioning, run order): [bronze/readme.md](bronze/readme.md)**
+
 ### Silver Layer
 - **Addition of MD5 surrogate keys** to ensure consistent and unique identification of records.
 - **Removal of junk and unnecessary fields** to streamline the dataset and improve efficiency.
@@ -93,6 +95,8 @@ This project follows the **Medallion Architecture**, structuring data into three
   - **Lookup tables** for dictionaries, translating dirty values into clean ones or providing additional metadata
 - Application of **multiple data transformations** to further refine and standardise the data.
 - Data stored in Delta **managed tables** within the mta_silver schema, providing full control over the dataset.
+
+📄 **Notebook-level details (inputs, outputs, transformations, run order): [silver/readme.md](silver/readme.md)**
 
 #### Silver data model
 
@@ -210,6 +214,8 @@ erDiagram
 - **Data stored in Delta managed tables** within the mta_gold schema, ensuring full control and consistency.
 - **Consumption-ready data**, optimized for fast querying and reporting by business users.
 
+📄 **Notebook-level details (business questions, grain, metrics): [gold/readme.md](gold/readme.md)**
+
 ## Naming Conventions
 
 All objects follow a consistent naming system, so a column's source table and role can be read from its name.
@@ -321,9 +327,9 @@ Data workflows are orchestrated using **Azure Data Factory** (ADF) to automate a
 ADF ensures **efficient, scalable, and automated** data processing across the entire pipeline.
 
 ## Project Structure
-- 📂 bronze/ - Raw data ingestion from sources like CSV, JSON, XML
-- 📂 silver/ - Data cleaning, deduplication, transformations, dimensional modelling
-- 📂 gold/ - Aggregated, analytics-ready tables
-- 📂 orchestration/ - ADF json configuration for the pipeline orchestration
-- 📂 utils/ - Reusable PySpark functions and helper scripts
-- 📂 raw_data/ - a copy of raw data stored in ADLS Gen2
+- 📂 [bronze/](bronze/readme.md) - Raw data ingestion from sources like CSV, JSON, XML
+- 📂 [silver/](silver/readme.md) - Data cleaning, deduplication, transformations, dimensional modelling
+- 📂 [gold/](gold/readme.md) - Aggregated, analytics-ready tables
+- 📂 [orchestration/](orchestration/readme.md) - ADF json configuration for the pipeline orchestration
+- 📂 [utils/](utils/) - Reusable PySpark functions and helper scripts
+- 📂 [raw_data/](raw_data/readme.md) - a copy of raw data stored in ADLS Gen2
